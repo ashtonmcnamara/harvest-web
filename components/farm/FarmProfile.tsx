@@ -1,22 +1,24 @@
 import React, { useState, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, Modal, ActivityIndicator, Alert, Share as NativeShare, Linking } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Modal, ActivityIndicator, Share as NativeShare, Linking } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'; 
 import { Text } from '@/components/ui/text';
 import { ChevronLeft, Share as ShareIcon, Bookmark, BadgeCheck, MessageCircle, Globe, Camera, Pencil, X, MapPin, Calendar, Clock, Truck, Award, Plus, Link as LinkIcon } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { confirmAction, showAlert } from '@/lib/confirm';
 import { useAuth } from '@/components/context/AuthContext';
 import LocationMap from '@/components/ui/LocationMap';
 
 const handleGuestAction = (router: any, actionName: string) => {
-  Alert.alert(
-    'Account Required',
-    `You must create a free account qto ${actionName}.`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Up / Log In', onPress: async () => { await supabase.auth.signOut(); router.replace('/login'); } }
-    ]
-  );
+  confirmAction({
+    title: 'Account Required',
+    message: `You must create a free account to ${actionName}.`,
+    confirmText: 'Sign Up / Log In',
+    onConfirm: async () => {
+      await supabase.auth.signOut();
+      router.replace('/login');
+    },
+  });
 };
 
 export default function FarmProfile() {
@@ -117,23 +119,25 @@ export default function FarmProfile() {
   };
 
   const handleDeleteFarm = async () => {
-    Alert.alert('Delete Farm', 'Are you sure? This will delete the farm, its products, and all associated data.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-          try {
-            await supabase.from('farms').delete().eq('id', id);
-            router.replace('/(tabs)/');
-          } catch (error) {}
-        }
-      }
-    ]);
+    confirmAction({
+      title: 'Delete Farm',
+      message: 'Are you sure? This will delete the farm, its products, and all associated data.',
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await supabase.from('farms').delete().eq('id', id);
+          router.replace('/(tabs)/');
+        } catch (error) {}
+      },
+    });
   };
 
   const openLink = async (url: string) => {
     try {
       const supported = await Linking.canOpenURL(url);
       if (supported) await Linking.openURL(url);
-      else Alert.alert("Error", "Could not open the link.");
+      else showAlert("Error", "Could not open the link.");
     } catch (error) {}
   };
 

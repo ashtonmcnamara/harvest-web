@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { X, Calendar, LogOut, UserX, MessageSquareWarning, Pencil, Check } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { confirmAction, showAlert } from '@/lib/confirm';
 import { useAuth } from '@/components/context/AuthContext';
 import { useRouter } from 'expo-router';
 
@@ -112,28 +113,23 @@ export default function SettingsModal({ visible, onClose }: SettingsModalProps) 
   };
 
   const handleDeleteAccount = () => {
-    Alert.alert(
-      "Delete Account", 
-      "Are you sure you want to permanently delete your account? This action cannot be undone.", 
-      [
-        { text: "Cancel", style: "cancel" },
-        { 
-          text: "Delete", 
-          style: "destructive", 
-          onPress: async () => {
-            try {
-              await supabase.rpc('delete_user'); 
-              await supabase.auth.signOut();
-              onClose();
-              setMode(null);
-              router.replace('/login');
-            } catch (error) {
-              Alert.alert("Error", "Could not delete account. Please contact support.");
-            }
-          }
+    confirmAction({
+      title: "Delete Account",
+      message: "Are you sure you want to permanently delete your account? This action cannot be undone.",
+      confirmText: "Delete",
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await supabase.rpc('delete_user');
+          await supabase.auth.signOut();
+          onClose();
+          setMode(null);
+          router.replace('/login');
+        } catch (error) {
+          showAlert("Error", "Could not delete account. Please contact support.");
         }
-      ]
-    );
+      },
+    });
   };
 
   const displayRole = userMode ? userMode.charAt(0).toUpperCase() + userMode.slice(1) : 'User';

@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, Modal, Image, Alert, Animated } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Modal, Image, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { CalendarCheck, CalendarDays, MessageSquare, Store, X, ChevronRight, Calendar, LogOut, Trash2, FileText, Pencil } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { confirmAction, showAlert } from '@/lib/confirm';
 import { useAuth } from '@/components/context/AuthContext';
 
 export default function ProfileScreen() {
@@ -73,41 +74,56 @@ export default function ProfileScreen() {
   );
 
   const handleSignOut = async () => {
-    Alert.alert('Sign Out', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { 
-        text: 'Sign Out', 
-        style: 'destructive', 
-        onPress: async () => { 
-          await supabase.auth.signOut(); 
-          setTimeout(() => {
-            router.replace('/login'); 
-          }, 100);
-        } 
-      }
-    ]);
+    confirmAction({
+      title: 'Sign Out',
+      message: 'Are you sure you want to log out?',
+      confirmText: 'Sign Out',
+      destructive: true,
+      onConfirm: async () => {
+        await supabase.auth.signOut();
+        setTimeout(() => {
+          router.replace('/login');
+        }, 100);
+      },
+    });
   };
 
   const handleFarmAction = () => {
     if (role === 'admin') setActiveModal('farms');
     else if (role === 'producer') {
       if (myFarmId) router.push(`/farm/${myFarmId}`);
-      else Alert.alert("No Farm", "You have not been assigned to a farm yet.");
+      else showAlert("No Farm", "You have not been assigned to a farm yet.");
     }
   };
 
   const handleDeleteUpdate = async (id: string) => {
-    Alert.alert('Delete Update', 'Are you sure you want to permanently delete this update?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => { try { await supabase.from('updates').delete().eq('id', id); setMyUpdates(prev => prev.filter(u => u.id !== id)); } catch (e) {} } }
-    ]);
+    confirmAction({
+      title: 'Delete Update',
+      message: 'Are you sure you want to permanently delete this update?',
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await supabase.from('updates').delete().eq('id', id);
+          setMyUpdates(prev => prev.filter(u => u.id !== id));
+        } catch (e) {}
+      },
+    });
   };
 
   const handleDeleteArticle = async (id: string) => {
-    Alert.alert('Delete Article', 'Are you sure you want to remove this featured article?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => { try { await supabase.from('articles').delete().eq('id', id); setMyArticles(prev => prev.filter(a => a.id !== id)); } catch (e) {} } }
-    ]);
+    confirmAction({
+      title: 'Delete Article',
+      message: 'Are you sure you want to remove this featured article?',
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await supabase.from('articles').delete().eq('id', id);
+          setMyArticles(prev => prev.filter(a => a.id !== id));
+        } catch (e) {}
+      },
+    });
   };
 
   const GridButton = ({ title, icon: Icon, onPress, count }: any) => (

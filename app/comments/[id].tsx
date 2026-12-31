@@ -1,21 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, TextInput, Image, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
+import { View, ScrollView, TouchableOpacity, TextInput, Image, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { ChevronLeft, Send } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { confirmAction } from '@/lib/confirm';
 
 // GUEST CHECKER FUNCTION
 const handleGuestAction = (router: any, actionName: string) => {
-  Alert.alert(
-    'Account Required',
-    `You must create a free account to ${actionName}.`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Up / Log In', onPress: async () => { await supabase.auth.signOut(); router.replace('/login'); } }
-    ]
-  );
+  confirmAction({
+    title: 'Account Required',
+    message: `You must create a free account to ${actionName}.`,
+    confirmText: 'Sign Up / Log In',
+    onConfirm: async () => {
+      await supabase.auth.signOut();
+      router.replace('/login');
+    },
+  });
 };
 
 export default function CommentsScreen() {

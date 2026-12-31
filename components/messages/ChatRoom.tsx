@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, TextInput, Image, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, ScrollView, TouchableOpacity, TextInput, Image, KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Text } from '@/components/ui/text';
 import { ChevronLeft, Send, Heart, MoreVertical } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { chooseAction, showAlert } from '@/lib/confirm';
 import { useAuth } from '@/components/context/AuthContext';
 
 export default function ChatRoom() {
@@ -108,32 +109,33 @@ export default function ChatRoom() {
   };
 
   const handleReportUser = () => {
-    Alert.alert(
+    chooseAction(
       "Content Options",
       "Please select an action for this user.",
       [
-        { 
-          text: "Report User", 
-          style: "destructive", 
+        {
+          text: "Report User",
+          style: "destructive",
+          webPrompt: "Report this user for review by HarvestNS admins?\n\n(Click Cancel to see \"Block User\")",
           onPress: async () => {
              if (currentUserId) {
                 await supabase.from('reports').insert({ reporter_id: currentUserId, reported_id: targetUserId || id, item_type: 'chat_user', reason: 'Flagged by user' });
              }
-             Alert.alert("Reported", "This user has been flagged for review by HarvestNS admins.");
-          } 
+             showAlert("Reported", "This user has been flagged for review by HarvestNS admins.");
+          },
         },
-        { 
-          text: "Block User", 
-          style: "destructive", 
+        {
+          text: "Block User",
+          style: "destructive",
+          webPrompt: "Block this user so you will no longer receive messages from them?",
           onPress: async () => {
              if (currentUserId && targetUserId) {
                 await supabase.from('blocked_users').insert({ blocker_id: currentUserId, blocked_id: targetUserId });
              }
-             Alert.alert("Blocked", "You will no longer receive messages from this user.");
+             showAlert("Blocked", "You will no longer receive messages from this user.");
              router.back(); // Kicks them out of the chat instantly!
-          } 
+          },
         },
-        { text: "Cancel", style: "cancel" }
       ]
     );
   };

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, Linking, ActivityIndicator, Share as NativeShare, Animated, Alert } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, Linking, ActivityIndicator, Share as NativeShare, Animated } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Text } from '@/components/ui/text';
@@ -10,6 +10,7 @@ import FarmFilterModal from '@/components/home/FarmFilterModal';
 import EventFilterModal from '@/components/home/EventFilterModal';
 import SettingsModal from '@/components/home/SettingsModal';
 import { supabase } from '@/lib/supabase'; 
+import { chooseAction, confirmAction, showAlert } from '@/lib/confirm';
 import { useAuth } from '@/components/context/AuthContext';
 
 const USER_LOCATION = { lat: 44.835, lng: -63.674 }; 
@@ -32,20 +33,15 @@ function formatDistance(dist: number) {
 
 // GUEST CHECKER FUNCTION
 const handleGuestAction = (router: any, actionName: string) => {
-  Alert.alert(
-    'Account Required',
-    `You must create a free account to ${actionName}.`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { 
-        text: 'Sign Up / Log In', 
-        onPress: async () => {
-          await supabase.auth.signOut();
-          router.replace('/login');
-        }
-      }
-    ]
-  );
+  confirmAction({
+    title: 'Account Required',
+    message: `You must create a free account to ${actionName}.`,
+    confirmText: 'Sign Up / Log In',
+    onConfirm: async () => {
+      await supabase.auth.signOut();
+      router.replace('/login');
+    },
+  });
 };
 
 const UpdateCard = ({ update, toggleSave, setFeedUpdates, currentUserId, userMode, isGuest, router }: any) => {
@@ -93,32 +89,33 @@ const UpdateCard = ({ update, toggleSave, setFeedUpdates, currentUserId, userMod
   const handleReport = () => {
     if (isGuest) return handleGuestAction(router, 'report updates or users');
 
-    Alert.alert(
+    chooseAction(
       "Content Options",
       "Please select an action for this update.",
       [
-        { 
-          text: "Report Update", 
-          style: "destructive", 
+        {
+          text: "Report Update",
+          style: "destructive",
+          webPrompt: "Report this update for review by HarvestNS admins?\n\n(Click Cancel to see \"Block User\")",
           onPress: async () => {
             if (currentUserId) {
               await supabase.from('reports').insert({ reporter_id: currentUserId, reported_id: update.id, item_type: 'update', reason: 'Flagged by user' });
             }
-            Alert.alert("Reported", "This update has been flagged for review by HarvestNS admins.");
-          } 
+            showAlert("Reported", "This update has been flagged for review by HarvestNS admins.");
+          },
         },
-        { 
-          text: "Block User", 
-          style: "destructive", 
+        {
+          text: "Block User",
+          style: "destructive",
+          webPrompt: "Block this user so you will no longer see updates from them?",
           onPress: async () => {
             if (currentUserId && update.author_id) {
               await supabase.from('blocked_users').insert({ blocker_id: currentUserId, blocked_id: update.author_id });
               setFeedUpdates((prev: any[]) => prev.filter(u => u.author_id !== update.author_id));
             }
-            Alert.alert("Blocked", "You will no longer see updates from this user.");
-          } 
+            showAlert("Blocked", "You will no longer see updates from this user.");
+          },
         },
-        { text: "Cancel", style: "cancel" }
       ]
     );
   };

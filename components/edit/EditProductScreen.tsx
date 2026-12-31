@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { Input } from '@/components/ui/input';
 import { X, Trash2 } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { confirmAction } from '@/lib/confirm';
 
 export default function EditProductScreen() {
   const insets = useSafeAreaInsets();
@@ -69,21 +70,20 @@ export default function EditProductScreen() {
   };
 
   const handleDelete = async () => {
-    Alert.alert('Delete Product', 'Are you sure you want to delete this product?', [
-      { text: 'Cancel', style: 'cancel' },
-      { 
-        text: 'Delete', 
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await supabase.from('products').delete().eq('id', id);
-            router.back();
-          } catch (error) {
-            console.error("Delete Error:", error);
-          }
+    confirmAction({
+      title: 'Delete Product',
+      message: 'Are you sure you want to delete this product?',
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await supabase.from('products').delete().eq('id', id);
+          router.back();
+        } catch (error) {
+          console.error("Delete Error:", error);
         }
-      }
-    ]);
+      },
+    });
   };
 
   if (loading) {

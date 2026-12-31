@@ -1,22 +1,24 @@
 import React, { useState, useCallback } from 'react';
-import { View, ScrollView, TouchableOpacity, Image, ActivityIndicator, Alert, Share as NativeShare } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Image, ActivityIndicator, Share as NativeShare } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router'; 
 import { Text } from '@/components/ui/text';
 import { ChevronLeft, Bookmark, Pin, Calendar, Heart, Users, Pencil, BadgeCheck, Share as ShareIcon } from 'lucide-react-native';
 import { supabase } from '@/lib/supabase';
+import { confirmAction } from '@/lib/confirm';
 import { useAuth } from '@/components/context/AuthContext';
 import LocationMap from '@/components/ui/LocationMap';
 
 const handleGuestAction = (router: any, actionName: string) => {
-  Alert.alert(
-    'Account Required',
-    `You must create a free account to ${actionName}.`,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Up / Log In', onPress: async () => { await supabase.auth.signOut(); router.replace('/login'); } }
-    ]
-  );
+  confirmAction({
+    title: 'Account Required',
+    message: `You must create a free account to ${actionName}.`,
+    confirmText: 'Sign Up / Log In',
+    onConfirm: async () => {
+      await supabase.auth.signOut();
+      router.replace('/login');
+    },
+  });
 };
 
 export default function EventProfile() {
@@ -169,21 +171,20 @@ export default function EventProfile() {
   };
 
   const handleDeleteEvent = async () => {
-    Alert.alert('Delete Event', 'Are you sure you want to permanently delete this event?', [
-      { text: 'Cancel', style: 'cancel' },
-      { 
-        text: 'Delete', 
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await supabase.from('events').delete().eq('id', id);
-            router.replace('/(tabs)/');
-          } catch (error) {
-            console.error("Delete Error:", error);
-          }
+    confirmAction({
+      title: 'Delete Event',
+      message: 'Are you sure you want to permanently delete this event?',
+      confirmText: 'Delete',
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          await supabase.from('events').delete().eq('id', id);
+          router.replace('/(tabs)/');
+        } catch (error) {
+          console.error("Delete Error:", error);
         }
-      }
-    ]);
+      },
+    });
   };
 
   if (loading) {

@@ -39,3 +39,12 @@ yarn-error.*
 
 expo-env.d.ts
 # @end expo-cli
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*serviceAccount*.json
